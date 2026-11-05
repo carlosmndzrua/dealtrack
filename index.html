@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DealTrack</title>
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11161c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DealTrack">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== Configuración de Firebase (la "dirección" de tu base de datos; no es secreta) ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyChoqAhnECPwKFxXty78Q6-F21aoMLFS3I",
+  authDomain: "dealtrack-6b467.firebaseapp.com",
+  projectId: "dealtrack-6b467",
+  storageBucket: "dealtrack-6b467.firebasestorage.app",
+  messagingSenderId: "942085386683",
+  appId: "1:942085386683:web:8c4ec686e54c3a9ebb949e"
+};
+</script>
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --sunk:#e3e8ed; --line:#cfd7df;
+  --fg:#18212b; --muted:#5b6876; --accent:#1f5fa8; --accent-fg:#ffffff;
+  --go:#1d7a4a; --go-bg:#dcf1e5; --warn:#a15c00; --warn-bg:#fdecd2; --bad:#a3282a; --bad-bg:#fbe0df;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --surface:#1a2129; --sunk:#232c36; --line:#2f3a46;
+  --fg:#e7edf3; --muted:#9aa8b6; --accent:#6aa6ea; --accent-fg:#0d1620;
+  --go:#5fd197; --go-bg:#173528; --warn:#f0b35e; --warn-bg:#3a2a12; --bad:#f08a86; --bad-bg:#3d1b1b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --surface:#1a2129; --sunk:#232c36; --line:#2f3a46;
+  --fg:#e7edf3; --muted:#9aa8b6; --accent:#6aa6ea; --accent-fg:#0d1620;
+  --go:#5fd197; --go-bg:#173528; --warn:#f0b35e; --warn-bg:#3a2a12; --bad:#f08a86; --bad-bg:#3d1b1b; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding-block:calc(14px + env(safe-area-inset-top,0px)) 10px;margin-top:calc(-1 * env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);margin-bottom:14px}
+.brand{font:700 26px/1 var(--f-display);letter-spacing:.02em;text-transform:uppercase}
+.brand span{color:var(--accent)}
+header.top .pill,header.top button{white-space:nowrap}
+header.top .pill{font-size:12px;padding:4px 8px}
+@media (max-width:420px){.brand{font-size:22px}header.top .btn-p{padding-inline:11px}}
+.grow{flex:1;min-width:0}
+button,.btn{font:600 15px var(--f-body);border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:disabled{opacity:.6;cursor:default}
+.btn-p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--muted);padding-inline:6px}
+.btn-bad{color:var(--bad);border-color:var(--bad)}
+.btn-icon{padding:8px 11px;font-size:18px;line-height:1}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:999px;font-size:14px}
+.tab[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+.card:hover{border-color:var(--accent)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.name{font:700 21px/1.1 var(--f-display);letter-spacing:.01em}
+.sub{color:var(--muted);font-size:14px}
+.chip{font:600 12px/1 var(--f-body);text-transform:uppercase;letter-spacing:.05em;padding:5px 8px;border-radius:5px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.dest{font-family:var(--f-mono);letter-spacing:0;background:var(--fg);color:var(--bg)}
+.pill{font-size:13px;font-weight:600;padding:4px 9px;border-radius:999px;display:inline-flex;gap:5px;align-items:center}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.go{background:var(--go-bg);color:var(--go)}
+.banner{display:block;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:14px;font-weight:500}
+.origin{align-self:flex-start;font:700 12px/1 var(--f-display);text-transform:uppercase;letter-spacing:.08em;padding:4px 8px;border-radius:4px;background:var(--sunk);color:var(--muted)}
+.origin-delivrd{background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent)}
+.origin-mcp{background:var(--go-bg);color:var(--go)}
+.next{font-size:15px}
+.next b{font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.mono{font-family:var(--f-mono);font-size:13px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:28px 20px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty h2{font:700 22px var(--f-display);margin:0}
+.empty p{margin:0;color:var(--muted);max-width:42ch}
+.lock{border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--line);background:var(--surface)}
+.lock.open{border-color:var(--go);background:var(--go-bg)}
+.lock h3{margin:0;font:700 19px var(--f-display);text-transform:uppercase;letter-spacing:.04em}
+.lock.open h3{color:var(--go)}
+.lock ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.lock li.ok{color:var(--go)}
+.lock li:not(.ok){color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
+.fact{min-width:0}
+.fact dt{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.fact dd{margin:2px 0 0;overflow-wrap:anywhere}
+.fact a{color:var(--accent)}
+.phase{margin-top:18px}
+.phase-h{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.phase-h h3{margin:0;font:700 18px var(--f-display);text-transform:uppercase;letter-spacing:.05em}
+.phase-h .cnt{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.tasks{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.task{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);align-items:flex-start;cursor:pointer}
+.task:first-child{border-top:0}
+.task input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--go);flex:none}
+.task .t{flex:1;min-width:0}
+.task .note{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.task .when{font-family:var(--f-mono);font-size:12px;color:var(--go);white-space:nowrap}
+.task.done .tx{color:var(--muted);text-decoration:line-through}
+.task.isnext{background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.tag{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.confirm{background:var(--bad-bg);border:1px solid var(--bad);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
+form{display:flex;flex-direction:column;gap:18px}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px;margin:0;display:flex;flex-direction:column;gap:12px;min-width:0}
+legend{font:700 17px var(--f-display);text-transform:uppercase;letter-spacing:.05em;padding:0 6px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+input[type=text],input[type=url],input[type=tel],input[type=email],input[type=password],input[type=date],input[type=number],textarea,select{font:16px var(--f-body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 10px;width:100%;min-width:0}
+textarea{min-height:80px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.seg{display:flex;flex-direction:column;gap:6px}
+.seg>span{font-size:13px;font-weight:600;color:var(--muted)}
+.seg .opts{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label span{display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:7px;font-weight:600;font-size:14px;cursor:pointer;background:var(--bg)}
+.seg input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.sticky-save{position:sticky;bottom:0;background:var(--bg);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;border-top:1px solid var(--line)}
+.auth{max-width:400px;margin:8vh auto 0;display:flex;flex-direction:column;gap:16px}
+.auth .brand{font-size:40px;text-align:center}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font:700 20px var(--f-display);text-transform:uppercase;letter-spacing:.04em}
+.err{color:var(--bad);font-size:14px;font-weight:600}
+.ok{color:var(--go);font-size:14px;font-weight:600}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:14px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><header class="top"><div class="brand">Deal<span>Track</span></div></header><p class="sub">Cargando…</p></div>
+
+<script>
+(function(){
+const $app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const daysSince=d=>d?Math.floor((Date.now()-new Date(d+'T12:00:00').getTime())/864e5):null;
+const fmtD=d=>{if(!d)return'';const x=new Date(d.length>10?d:d+'T12:00:00');return x.toLocaleDateString('es-MX',{day:'numeric',month:'short'})};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- Reglas: tareas por bloques ---------- */
+function tasks(d){
+  const T=[]; const add=(ph,k,t,o={})=>T.push({ph,k,t,...o});
+  const fuera=d.destino==='fuera', local=!fuera;
+  const dv=!d.origen||d.origen==='delivrd', mcp=d.origen==='mcp', casa=d.entrega==='casa';
+  const quien=dv?'al grupo':mcp?'a Kirk':'al cliente';
+  add('Inicio','cca_send','Enviar PDF de Credit Card Authorization '+quien);
+  add('Inicio','cca_recv','Recibir el formulario lleno');
+  add('Inicio','secure','Asegurar / marcar el vehículo como vendido',{note:'En cuanto llegue el formulario, aunque sea día libre'});
+  add('Inicio','deposit','Cobrar el depósito');
+  if(d.transito){
+    if(d.transitoLejos) add('Inicio','start_paper','Vehículo próximo a llegar: arrancar pago y papeleo',{note:'Mientras viene lejos solo se retiene el depósito'});
+    add('Inicio','arrival','Vehículo llegó al dealer',{lock:'Vehículo en el dealer',note:d.eta?'Llegada estimada: '+fmtD(d.eta):''});
+  }
+  add('Estipulaciones','st_lic','Licencias de los compradores');
+  add('Estipulaciones','st_ins','Seguro full coverage vigente con al menos un comprador');
+  add('Estipulaciones','st_addr','Confirmar dirección exacta de registro'+(dv?' en el portal':''),{note:'No asumir la de la licencia'});
+  if(d.pago==='dealer'&&d.dirDistinta) add('Estipulaciones','st_poa','Comprobante de domicilio (dirección distinta a la licencia)',{note:'Para aprobación del banco'});
+  if(d.cosigner){
+    add('Estipulaciones','co_id','Licencia o identificación del cosigner'+(d.coNombre?' ('+d.coNombre+')':''));
+    if(d.pago==='dealer'&&d.coDirDistinta) add('Estipulaciones','co_poa','Comprobante de domicilio del cosigner (distinto a su identificación)');
+  }
+  if(d.pago==='cash'){
+    add('Pago','pay_otd','Confirmar total out the door con el cliente');
+    if(d.fondos==='cheque') add('Pago','pay_in',"Recibir cashier's check",{lock:'Pago recibido',note:casa?'Se puede recoger al firmar los documentos del DMV':fuera&&d.entrega==='transporte'?'Puede venir dentro del FedEx de regreso':''});
+    else add('Pago','pay_in','Recibir wire transfer',{lock:'Pago recibido'});
+  } else if(d.pago==='banco'){
+    add('Pago','bank_ask','Preguntar qué documentos pide su banco o credit union');
+    add('Pago','bank_po','Enviar purchase order y documentos al banco');
+    add('Pago','pay_in','Recibir cheque del banco',{lock:'Cheque del banco recibido',note:casa?'Se puede recoger al firmar los documentos del DMV':fuera&&d.entrega==='transporte'?'Puede venir dentro del FedEx de regreso':'Lo trae al recoger'});
+  } else {
+    if(fuera||d.esign||mcp){ add('Pago','esign_send','Enviar link de firma electrónica al correo del cliente');
+      add('Pago','esign_done','Firma electrónica completada',{lock:'Firma electrónica completa'}); }
+    add('Pago','down','Recibir enganche',{lock:'Enganche recibido'});
+    add('Pago','funded','Trato aprobado / funded por el banco',{lock:'Trato funded'});
+  }
+  if(fuera&&d.entrega==='transporte' || local&&d.entrega==='domicilio'){
+    add('Documentos','fx_send',local?'Mandar documentos a domicilio (FedEx o en persona)':'Enviar documentos por FedEx overnight con regreso prepagado',{note:d.pago==='dealer'?'Sobre todo los del DMV':''});
+    add('Documentos','fx_back','Recibir documentos firmados de regreso',{lock:'Documentos firmados recibidos'});
+  }
+  if(casa){
+    add('Documentos DMV','docs_prep',d.pago==='dealer'?'Preparar documentos físicos del DMV':'Preparar todo el papeleo para firmar en físico');
+    add('Documentos DMV','docs_take','Llevar documentos al cliente para firmar',{note:'Puede ser antes de la entrega del vehículo o el mismo día'});
+    add('Documentos DMV','docs_sign','Documentos físicos firmados',{lock:'Documentos del DMV firmados'});
+  }
+  if(d.cambio){
+    add('Cambio','tr_offer','Oferta de Carvana o CarMax'+(d.cambioOferta?' ('+d.cambioOferta+')':''));
+    add('Cambio','tr_match','Decidir price match');
+    if(fuera) add('Cambio','tr_ship','Confirmar que el cliente paga el transporte del cambio');
+    if(d.cambioDeuda) add('Cambio','tr_payoff','Payoff actual, payoff de 15 días y per diem');
+    else add('Cambio','tr_title','Recibir el título');
+    add('Cambio','tr_recv','Recibir el vehículo de cambio');
+  }
+  if(d.entrega==='transporte') add('Entrega','ready',dv?'Avisar en el grupo que el vehículo está listo':(mcp?'Avisar a Kirk':'Avisar al cliente')+' que el vehículo está listo y coordinar el transporte',{needsLock:true,note:dv?'Delivrd te confirma cuándo llega el transporte':''});
+  if(casa) add('Entrega','coord','Coordinar con '+(mcp?'Kirk':'el cliente')+' fecha y hora de entrega en casa');
+  add('Entrega','wash','Llevar a lavar antes de la entrega');
+  if(d.entrega==='recoge') add('Entrega','sign_in','Firmar papeleo en persona',{lock:'Papeleo firmado'});
+  add('Entrega','manual','Manual del propietario y 2 llaves');
+  add('Entrega','plate',local?'Placas temporales de 30 días':'Drive permit pegado en el parabrisas (lado del conductor)');
+  add('Entrega','alarm','Pedir a finanzas activar o desactivar la alarma');
+  if(d.entrega==='transporte') add('Entrega','photos','Mandar fotos '+quien+': dentro, fuera, condiciones y millas');
+  add('Entrega','delivered','Vehículo entregado',{needsLock:true});
+  if(local) add('Después','edrs','Entregar EDRS al cliente (foto, correo o en persona)',{note:'Sale cuando el trato está funded: 1 a 3 semanas, a veces 4'});
+  else add('Después','bo_check','Preguntar al business office si salió el paquete de registración',{note:d.pago==='cash'?'Cash: va un FedEx al cliente con instrucciones y cheque de taxes':'Financiado: dos FedEx el mismo día, al cliente y al DMV de su zip code'});
+  add('Después','close','Cerrar trato');
+  if(d.status==='cancelado'){
+    T.length=0;
+    add('Cancelación','cx_refund','Reembolsar el depósito al cliente');
+    add('Cancelación','cx_resale','Volver a poner el vehículo a la venta');
+  }
+  return T;
+}
+const lockItems=d=>tasks(d).filter(t=>t.lock);
+const isLockOpen=d=>{const L=lockItems(d);return L.length>0&&L.every(t=>d.done?.[t.k])};
+function progress(d){const T=tasks(d);const n=T.filter(t=>d.done?.[t.k]).length;return{n,total:T.length,next:T.find(t=>!d.done?.[t.k])}}
+function alerts(d){
+  const A=[]; if(d.status!=='activo')return A; const done=d.done||{};
+  if(done.secure&&!done.deposit) A.push(['warn','Depósito sin cobrar']);
+  if(isLockOpen(d)&&!done.delivered) A.push(['go',d.entrega==='casa'?'Listo para ir a entregar':'Listo para liberar']);
+  if(d.destino==='fuera'&&!done.bo_check){const n=daysSince(d.fechaFirma);if(n!==null&&n>=14)A.push(['warn',`${n} días desde la firma: pregunta al business office`])}
+  if(d.destino==='local'&&!done.edrs){const ref=d.fechaFirma||(done.delivered||'').slice(0,10);const n=daysSince(ref);if(n!==null&&n>=28)A.push(['bad',`EDRS pendiente: ${Math.floor(n/7)} semanas`]);else if(n!==null&&n>=21)A.push(['warn','EDRS: revisar esta semana'])}
+  if(d.cambio&&d.cambioDeuda&&d.payoff15Fecha&&!done.delivered){const n=-daysSince(d.payoff15Fecha);if(n<0)A.push(['bad','Payoff de 15 días vencido']);else if(n<=3)A.push(['warn',`Payoff vence en ${n} día${n===1?'':'s'}`])}
+  if(d.transito&&!done.arrival&&d.eta){const n=-daysSince(d.eta);
+    if(d.transitoLejos&&!done.start_paper&&n<=7)A.push(['warn',n<0?'Ya debió llegar: arranca el papeleo':`Llega en ${n} día${n===1?'':'s'}: arranca el papeleo`]);
+    else if(n<0)A.push(['warn','Llegada atrasada: revisar tránsito'])}
+  if(d.transito&&d.transitoLejos&&!done.start_paper&&!(d.eta&&-daysSince(d.eta)<=7))A.push(['go','En tránsito: solo depósito, esperar']);
+  if(d.fechaRecogida&&!done.delivered){const n=-daysSince(d.fechaRecogida);if(n>=0&&n<=1)A.push(['warn',n===0?'Transporte hoy':'Transporte mañana'])}
+  return A;
+}
+
+/* ---------- Nube: Firebase (cuenta + base de datos) ---------- */
+let deals={}, ready=false, storeMsg='', cloud=null, col=null, user=null, unsub=null, authReady=false, fdb=null, fauth=null;
+function cfg(){try{return FIREBASE_CONFIG}catch(e){return null}}
+function clean(d){return JSON.parse(JSON.stringify(d))}
+function save(d){
+  d.upd=new Date().toISOString(); deals[d.id]=d; render();
+  if(!col)return;
+  /* con la caché sin conexión, el cambio queda guardado en el teléfono y se sube solo al tener señal */
+  col.doc(d.id).set(clean(d)).catch(e=>{storeMsg='No se pudo guardar en la nube ('+(e&&e.code||'error')+'). Intenta de nuevo.';render()});
+}
+function removeDeal(id){
+  delete deals[id]; render();
+  if(col) col.doc(id).delete().catch(()=>{});
+}
+function startData(u){
+  user=u; col=fdb.collection('users').doc(u.uid).collection('deals'); ready=false; render();
+  let migrated=false;
+  unsub=col.onSnapshot({includeMetadataChanges:true},s=>{
+    const m={}; s.docs.forEach(x=>{m[x.id]=x.data()}); deals=m; ready=true;
+    cloud=s.metadata.fromCache&&!navigator.onLine?'offline':s.metadata.hasPendingWrites?'pending':'ok';
+    storeMsg=''; render();
+    if(!migrated){migrated=true;Object.values(m).forEach(d=>{if(d.cosigner&&d.coDireccion===undefined)save({...d,coMisma:true,coDireccion:d.dirRegistro||''})})}
+  },e=>{storeMsg='Sin conexión a tus datos ('+(e&&e.code||'error')+').';ready=true;render()});
+}
+function stopData(){if(unsub)unsub();unsub=null;col=null;user=null;deals={};ready=false;cloud=null}
+function initCloud(){
+  const c=cfg();
+  if(!c||!window.firebase){authReady=true;render();return}
+  try{
+    firebase.initializeApp(c);
+    fauth=firebase.auth(); fdb=firebase.firestore();
+    fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    fauth.onAuthStateChanged(u=>{authReady=true; stopData(); if(u){view.name='list';startData(u)} else render()});
+  }catch(e){storeMsg='No se pudo iniciar la nube: '+(e&&e.message||e);authReady=true;render()}
+}
+window.addEventListener('online',()=>render());window.addEventListener('offline',()=>{cloud='offline';render()});
+
+const AUTH_ERR={
+  'auth/invalid-email':'Ese correo no es válido.',
+  'auth/missing-password':'Escribe tu contraseña.',
+  'auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
+  'auth/email-already-in-use':'Ya existe una cuenta con ese correo. Toca «Entrar».',
+  'auth/invalid-credential':'Correo o contraseña incorrectos.',
+  'auth/wrong-password':'Correo o contraseña incorrectos.',
+  'auth/user-not-found':'No hay cuenta con ese correo. Toca «Crear cuenta».',
+  'auth/too-many-requests':'Demasiados intentos. Espera unos minutos.',
+  'auth/network-request-failed':'Sin internet. Revisa tu conexión.',
+  'auth/operation-not-allowed':'Falta activar Email/Password en Firebase (Authentication → Sign-in method).'
+};
+const authErr=e=>AUTH_ERR[e&&e.code]||('Error: '+(e&&(e.code||e.message)||'desconocido'));
+
+/* ---------- Vistas ---------- */
+let view={name:'list',id:null,filter:'activo',origen:'todos',confirm:null,authMsg:'',authOk:'',busy:false,importMsg:''};
+const ORIG={delivrd:'Delivrd',mcp:'Max Car Pros',otro:'Otros'};
+const origenDe=d=>ORIG[d.origen]?d.origen:'delivrd';
+function entregaOpts(origen,fuera){
+  if(fuera) return [['transporte','Transporte'],['recoge','Viene a recogerlo']];
+  if(origen==='mcp') return [['casa','Entrega en casa del cliente'],['recoge','Viene a recogerlo']];
+  return [['recoge','Viene a recogerlo'],['domicilio','Docs a domicilio'],['casa','Entrega en casa']];
+}
+const LBL={pago:{cash:'Cash',banco:'Su banco',dealer:'Financia dealer'},entrega:{recoge:'Recoge',transporte:'Transporte',domicilio:'Docs a domicilio',casa:'Entrega en casa'}};
+
+function cloudPill(){
+  if(cloud==='ok')return'<span class="pill go" title="Tus tratos están guardados en la nube">☁ En la nube</span>';
+  if(cloud==='pending')return'<span class="pill warn" title="Subiendo cambios">☁ Guardando…</span>';
+  if(cloud==='offline')return'<span class="pill warn" title="Se suben solos al tener señal">Sin señal</span>';
+  return'';
+}
+function header(back){
+  return `<header class="top">${back?`<button class="btn-ghost" data-act="back" aria-label="Volver">← Tratos</button>`:`<div class="brand">Deal<span>Track</span></div>`}<div class="grow"></div>${cloudPill()}${back?'':`<button class="btn-icon" data-act="settings" aria-label="Ajustes">⚙︎</button><button class="btn-p" data-act="new">+ Nuevo</button>`}</header>`;
+}
+function renderSetup(){
+  return `<div class="auth"><div class="brand">Deal<span>Track</span></div><div class="panel"><h2>Falta conectar la nube</h2><p class="sub" style="margin:0">Esta copia de DealTrack todavía no tiene la configuración de Firebase. Pídele a Claude que la agregue.</p></div></div>`;
+}
+function renderAuth(){
+  const mode=view.authMode||'login';
+  const t={login:['Entrar','Entra con tu cuenta para ver tus tratos en cualquier dispositivo.'],signup:['Crear cuenta','Solo la primera vez. Usa un correo y una contraseña que recuerdes.'],reset:['Recuperar contraseña','Te mandamos un correo para crear una nueva.']}[mode];
+  return `<div class="auth"><div class="brand">Deal<span>Track</span></div>
+  <form class="panel" id="authform" novalidate><h2>${t[0]}</h2><p class="sub" style="margin:0">${t[1]}</p>
+  <label class="f" for="a_email">Correo<input type="email" id="a_email" name="email" autocomplete="username" inputmode="email" required value="${esc(view.authEmail||'')}"></label>
+  ${mode==='reset'?'':`<label class="f" for="a_pass">Contraseña<input type="password" id="a_pass" name="pass" autocomplete="${mode==='signup'?'new-password':'current-password'}" required></label>`}
+  ${view.authMsg?`<div class="err" role="alert">${esc(view.authMsg)}</div>`:''}${view.authOk?`<div class="ok" role="status">${esc(view.authOk)}</div>`:''}
+  <button type="submit" class="btn-p" ${view.busy?'disabled':''} style="justify-content:center">${view.busy?'Un momento…':t[0]}</button>
+  <div class="row" style="justify-content:space-between">
+   ${mode==='login'?`<button type="button" class="linkbtn" data-act="auth-mode" data-v="signup">Crear cuenta</button><button type="button" class="linkbtn" data-act="auth-mode" data-v="reset">Olvidé mi contraseña</button>`:`<button type="button" class="linkbtn" data-act="auth-mode" data-v="login">← Ya tengo cuenta</button>`}
+  </div></form></div>`;
+}
+function renderSettings(){
+  return header(true)+`<h1 class="name" style="font-size:28px;margin:0 0 14px">Ajustes</h1>
+  <div class="panel" style="margin-bottom:14px"><h2>Cuenta</h2><div class="sub">Conectado como <b>${esc(user&&user.email)}</b></div><div class="sub">${Object.keys(deals).length} tratos guardados en la nube.</div>
+   <div class="row"><button class="btn-bad" data-act="logout">Cerrar sesión</button></div></div>
+  <div class="panel"><h2>Respaldo</h2><p class="sub" style="margin:0">Exporta tus tratos a un archivo, o importa un respaldo (por ejemplo, el que trae tus tratos de la versión anterior de DealTrack).</p>
+   <div class="row"><button data-act="export">Exportar respaldo</button><label class="btn" for="imp" style="cursor:pointer">Importar respaldo</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+   ${view.importMsg?`<div class="${view.importErr?'err':'ok'}" role="status">${esc(view.importMsg)}</div>`:''}</div>`;
+}
+function renderList(){
+  const all=Object.values(deals);
+  const counts={activo:0,archivado:0,cancelado:0};
+  const act={delivrd:0,mcp:0,otro:0}; all.forEach(d=>{if(d.status==='activo')act[origenDe(d)]++});
+  const enOrigen=all.filter(d=>view.origen==='todos'||origenDe(d)===view.origen);
+  enOrigen.forEach(d=>counts[d.status]=(counts[d.status]||0)+1);
+  const otabs=[['delivrd','Delivrd',act.delivrd],['mcp','Max Car Pros',act.mcp],['otro','Otros',act.otro],['todos','Todos',act.delivrd+act.mcp+act.otro]].map(([k,l,n])=>`<button class="tab" aria-pressed="${view.origen===k}" data-act="origen" data-v="${k}" style="font-size:15px;padding:8px 14px">${l} · ${n}</button>`).join('');
+  const list=enOrigen.filter(d=>d.status===view.filter).sort((a,b)=>alerts(b).length-alerts(a).length||(b.creado||'').localeCompare(a.creado||''));
+  const tabs=[['activo','Activos'],['archivado','Cerrados'],['cancelado','Cancelados']].map(([k,l])=>`<button class="tab" aria-pressed="${view.filter===k}" data-act="filter" data-v="${k}">${l} · ${counts[k]||0}</button>`).join('');
+  let body;
+  if(!ready) body='<p class="sub">Cargando tus tratos…</p>';
+  else if(!all.length) body=`<div class="empty"><h2>Sin tratos todavía</h2><p>Si tenías tratos en la versión anterior, impórtalos desde ⚙︎ Ajustes → Importar respaldo. O empieza uno nuevo.</p><div class="row" style="justify-content:center"><button class="btn-p" data-act="new">Agregar trato</button><button data-act="settings">Importar respaldo</button><button data-act="sample">Ver un ejemplo</button></div></div>`;
+  else if(!list.length) body=`<p class="sub">No hay tratos en esta lista.</p>`;
+  else body='<div class="list">'+list.map(card).join('')+'</div>';
+  return header(false)+`<div class="tabs" role="group" aria-label="Origen">${otabs}</div><div class="tabs" role="group" aria-label="Estado">${tabs}</div>`+(storeMsg?`<p class="banner pill warn">${esc(storeMsg)}</p>`:'')+body;
+}
+function card(d){
+  const p=progress(d); const A=alerts(d);
+  const og=origenDe(d);
+  return `<button class="card" data-act="open" data-id="${esc(d.id)}">
+    <div class="origin origin-${og}">${og==='otro'?'Otro':ORIG[og]}</div>
+    <div class="row"><span class="name grow">${esc(d.cliente||'Sin nombre')}</span><span class="chip dest">${esc(d.destino==='local'?'NV':(d.estado||'Fuera').toUpperCase())}</span></div>
+    <div class="sub">${esc(d.vehiculo||'Vehículo sin capturar')}${d.stock?' · #'+esc(d.stock):''}</div>
+    <div class="row">${d.transito&&!d.done?.arrival?'<span class="chip" style="background:var(--warn-bg);color:var(--warn)">En tránsito</span>':''}<span class="chip">${LBL.pago[d.pago]||''}</span><span class="chip">${LBL.entrega[d.entrega]||''}</span>${d.cambio?'<span class="chip">Cambio</span>':''}${d.ejemplo?'<span class="chip">Ejemplo</span>':''}</div>
+    ${A.length?`<div class="row">${A.map(([c,t])=>`<span class="pill ${c}">${esc(t)}</span>`).join('')}</div>`:''}
+    <div class="bar" aria-hidden="true"><i style="width:${Math.round(p.n/p.total*100)}%"></i></div>
+    <div class="next">${p.next?`<span class="sub">Sigue:</span> <b>${esc(p.next.t)}</b>`:'<b>Todo listo</b>'} <span class="mono sub">${p.n}/${p.total}</span></div>
+  </button>`;
+}
+function renderDeal(){
+  const d=deals[view.id]; if(!d){view.name='list';return renderList()}
+  const T=tasks(d); const p=progress(d); const L=lockItems(d); const open=isLockOpen(d); const A=alerts(d);
+  const phases=[...new Set(T.map(t=>t.ph))];
+  const fact=(l,v,mono)=>v?`<div class="fact"><dt>${l}</dt><dd${mono?' class="mono"':''}>${v}</dd></div>`:'';
+  const portal=/^https:\/\//i.test(d.portal||'')?`<a href="${esc(d.portal)}" target="_blank" rel="noopener">Abrir portal ↗</a>`:esc(d.portal);
+  const tel=d.telefono?`<a href="tel:${esc(d.telefono.replace(/[^\d+]/g,''))}">${esc(d.telefono)}</a>`:'';
+  const mail=d.email?`<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`:'';
+  let h=header(true)+`<div class="row" style="margin-bottom:6px"><span class="name grow" style="font-size:28px">${esc(d.cliente||'Sin nombre')}</span><span class="chip dest">${esc(d.destino==='local'?'NV':(d.estado||'Fuera').toUpperCase())}</span></div>
+  <div class="sub" style="margin-bottom:10px">${esc(d.vehiculo)}${d.ejemplo?' · <b>Trato de ejemplo</b>':''}</div>
+  ${A.length?`<div class="row" style="margin-bottom:12px">${A.map(([c,t])=>`<span class="pill ${c}">${esc(t)}</span>`).join('')}</div>`:''}`;
+  if(d.status!=='cancelado'&&L.length) h+=`<div class="lock ${open?'open':''}"><h3>${d.entrega==='casa'?(open?'Listo para ir a entregar':'Candado: aún no se va a entregar'):(open?'Listo para liberar':'Candado: aún no se libera')}</h3><ul>${L.map(t=>`<li class="${d.done?.[t.k]?'ok':''}">${d.done?.[t.k]?'✓':'○'} ${esc(t.lock)}</li>`).join('')}</ul></div>`;
+  h+=`<dl class="facts" style="margin-top:12px">${fact('Pago',(LBL.pago[d.pago]||'')+(d.pago==='cash'?' · '+(d.fondos==='cheque'?"Cashier's check":'Wire'):''))}${fact('Entrega',LBL.entrega[d.entrega])}${fact('Teléfono',tel)}${fact('Correo',mail)}${d.cosigner?fact('Cosigner',esc(d.coNombre||'Sin nombre')+(d.coTelefono?' · '+esc(d.coTelefono):'')+(d.coEmail?' · '+esc(d.coEmail):'')):''}${d.cosigner?fact('Dirección del cosigner',esc(d.coDireccion||'')+(d.coMisma?' <span class="sub">(misma que el comprador)</span>':'')):''}${fact('Dirección de registro',esc(d.dirRegistro))}${fact('VIN',esc(d.vin),1)}${fact('Stock',esc(d.stock),1)}${fact('Firma',fmtD(d.fechaFirma))}${fact('Entrega / recogida',fmtD(d.fechaRecogida))}${fact(d.origen==='otro'?'Link de documentos':'Portal Delivrd',portal)}${d.portalPass?`<div class="fact"><dt>Contraseña del portal</dt><dd class="row"><span class="mono" id="pp">${esc(d.portalPass)}</span><button data-act="copy-pass" style="padding:4px 10px;font-size:13px">Copiar</button></dd></div>`:''}${d.transito?fact('En tránsito',(d.transitoLejos?'Viene lejos':'Viene cerca')+(d.eta?' · llega '+fmtD(d.eta):'')+(d.done?.arrival?' · ya llegó':'')):''}
+  ${d.cambio?fact('Oferta cambio',esc(d.cambioOferta))+(d.cambioDeuda?fact('Payoff actual',esc(d.payoffActual))+fact('Payoff 15 días',esc(d.payoff15)+(d.payoff15Fecha?' · vence '+fmtD(d.payoff15Fecha):''))+fact('Per diem',esc(d.perDiem)):''):''}</dl>
+  ${d.notas?`<p style="white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px">${esc(d.notas)}</p>`:''}`;
+  const espera=d.transito&&d.transitoLejos&&!d.done?.start_paper;
+  phases.forEach(ph=>{const ts=T.filter(t=>t.ph===ph);const n=ts.filter(t=>d.done?.[t.k]).length;
+    const w=espera&&['Pago','Documentos','Cambio','Entrega'].includes(ph);
+    h+=`<section class="phase"><div class="phase-h"><h3>${ph}</h3><span class="cnt">${n}/${ts.length}</span>${w?'<span class="pill warn">En espera hasta que esté cerca</span>':''}</div><div class="tasks">`+
+    ts.map(t=>{const dn=d.done?.[t.k];const blocked=t.needsLock&&!open&&!dn;
+      return `<label class="task ${dn?'done':''} ${p.next===t?'isnext':''}"><input type="checkbox" id="t_${t.k}" data-act="toggle" data-k="${t.k}" ${dn?'checked':''}><span class="t"><span class="tx">${esc(t.t)}</span>${t.lock?'<span class="tag">Candado</span>':''}${blocked?'<span class="note" style="color:var(--warn)">Falta completar el candado</span>':''}${t.note?`<span class="note">${esc(t.note)}</span>`:''}</span>${dn?`<span class="when">${fmtD(dn)}</span>`:''}</label>`}).join('')+`</div></section>`});
+  h+=`<div class="actions"><button class="btn-p" data-act="save-exit">Guardar y salir</button><button data-act="edit">Editar datos</button>`;
+  if(d.status==='activo') h+=`<button data-act="archive">Cerrar y archivar</button><button class="btn-bad" data-act="ask-cancel">Cancelar trato</button>`;
+  else h+=`<button data-act="reopen">Reabrir</button><button class="btn-bad" data-act="ask-delete">Eliminar</button>`;
+  h+=`</div>`;
+  if(view.confirm==='cancel') h+=`<div class="confirm"><b>¿Cancelar este trato?</b><span>Se cambia la lista a: reembolsar el depósito y volver a poner el carro a la venta.</span><div class="row"><button class="btn-bad" data-act="do-cancel">Sí, cancelar</button><button data-act="no">No</button></div></div>`;
+  if(view.confirm==='delete') h+=`<div class="confirm"><b>¿Eliminar este trato para siempre?</b><div class="row"><button class="btn-bad" data-act="do-delete">Eliminar</button><button data-act="no">No</button></div></div>`;
+  return h;
+}
+function seg(name,label,opts,val){return `<div class="seg"><span>${label}</span><div class="opts">${opts.map(([v,l])=>`<label><input type="radio" name="${name}" id="${name}_${v}" value="${v}" ${val===v?'checked':''}><span>${l}</span></label>`).join('')}</div></div>`}
+function inp(id,label,val,type='text',extra=''){return `<label class="f" for="${id}">${label}<input type="${type}" id="${id}" name="${id}" value="${esc(val)}" ${extra}></label>`}
+function renderForm(){
+  const o0=ORIG[view.origen]?view.origen:'delivrd';
+  const d=view.id?deals[view.id]:(o0==='mcp'?{origen:'mcp',destino:'local',pago:'dealer',fondos:'wire',entrega:'casa'}:{origen:o0,destino:'fuera',pago:'cash',fondos:'wire',entrega:'transporte'});
+  const fuera=d.destino==='fuera', esMcp=d.origen==='mcp';
+  return header(true)+`<h1 class="name" style="font-size:28px;margin:0 0 14px">${view.id?'Editar trato':'Nuevo trato'}</h1>
+  <form id="dealform" novalidate>
+  <fieldset><legend>Origen</legend>${seg('origen','¿De dónde viene el trato?',[['delivrd','Delivrd'],['mcp','Max Car Pros'],['otro','Otro']],d.origen||'delivrd')}</fieldset>
+  <fieldset><legend>Cliente</legend>${inp('cliente','Nombre',d.cliente,'text','required')}<div class="grid2">${inp('telefono','Teléfono',d.telefono,'tel')}${inp('email','Correo',d.email,'email')}</div>
+    <label class="check"><input type="checkbox" id="cosigner" name="cosigner" ${d.cosigner?'checked':''}> Hay cosigner</label>
+    <div id="coWrap" ${d.cosigner?'':'hidden'} style="display:flex;flex-direction:column;gap:12px">${inp('coNombre','Nombre del cosigner',d.coNombre)}<div class="grid2">${inp('coTelefono','Teléfono del cosigner',d.coTelefono,'tel')}${inp('coEmail','Correo del cosigner',d.coEmail,'email')}</div>
+    <label class="check"><input type="checkbox" id="coMisma" name="coMisma" ${d.coMisma||(!view.id||d.coDireccion===undefined)?'checked':''}> Misma dirección que el comprador principal</label>
+    <div id="coDirInpWrap" ${d.coMisma||(!view.id||d.coDireccion===undefined)?'hidden':''}>${inp('coDireccion','Dirección del cosigner',d.coDireccion)}</div>
+    <label class="check" id="coDirWrap" ${d.pago==='dealer'?'':'hidden'}><input type="checkbox" id="coDirDistinta" name="coDirDistinta" ${d.coDirDistinta?'checked':''}> Su domicilio es distinto al de su identificación</label></div></fieldset>
+  <fieldset><legend>Vehículo</legend>${inp('vehiculo','Año y modelo',d.vehiculo,'text','placeholder="2026 RAV4 XLE"')}<div class="grid2">${inp('stock','Stock #',d.stock)}${inp('vin','VIN',d.vin,'text','maxlength="17" style="font-family:var(--f-mono);text-transform:uppercase"')}</div></fieldset>
+  <fieldset><legend>Disponibilidad</legend><label class="check"><input type="checkbox" id="transito" name="transito" ${d.transito?'checked':''}> Vehículo en tránsito</label>
+    <div id="transitoWrap" ${d.transito?'':'hidden'} style="display:flex;flex-direction:column;gap:12px">${inp('eta','Llegada estimada',d.eta,'date','style="max-width:220px"')}
+    <label class="check"><input type="checkbox" id="transitoLejos" name="transitoLejos" ${d.transitoLejos?'checked':''}> Viene lejos (solo retener depósito y esperar)</label></div></fieldset>
+  <fieldset><legend>Tipo de trato</legend>
+    ${seg('destino','Destino',[['local','Local (Las Vegas)'],['fuera','Fuera del estado']],d.destino)}
+    <div ${fuera?'':'hidden'} id="estadoWrap">${inp('estado','Estado (ej. CA, AZ)',d.estado,'text','maxlength="2" style="text-transform:uppercase;max-width:120px"')}</div>
+    ${seg('pago','Forma de pago',[['cash','Cash'],['banco','Financia con su banco'],['dealer','Financia con nosotros']],d.pago)}
+    <div ${d.pago==='cash'?'':'hidden'} id="fondosWrap">${seg('fondos','Fondos',[['wire','Wire transfer'],['cheque',"Cashier's check"]],d.fondos||'wire')}</div>
+    ${seg('entrega','Entrega',entregaOpts(d.origen,fuera),d.entrega)}
+    <label class="check" ${d.pago==='dealer'&&!fuera&&!esMcp?'':'hidden'} id="esignWrap"><input type="checkbox" id="esign" name="esign" ${d.esign?'checked':''}> Prefiere firma electrónica</label>
+  </fieldset>
+  <fieldset><legend>Registro y documentos</legend>${inp('dirRegistro','Dirección exacta de registro',d.dirRegistro)}
+    <label class="check" id="dirDistWrap" ${d.pago==='dealer'?'':'hidden'}><input type="checkbox" id="dirDistinta" name="dirDistinta" ${d.dirDistinta?'checked':''}> Es distinta a la de la licencia (pide comprobante de domicilio)</label>
+    <div class="grid2" id="portalWrap" ${esMcp?'hidden':''}>${inp('portal','Link del portal o de documentos',d.portal,'url','placeholder="https://"')}${inp('portalPass','Contraseña del portal',d.portalPass,'text','autocomplete="off"')}</div>
+    <div class="grid2">${inp('fechaFirma','Fecha de firma',d.fechaFirma,'date')}${inp('fechaRecogida','Fecha de entrega o recogida',d.fechaRecogida,'date')}</div></fieldset>
+  <fieldset><legend>Vehículo de cambio</legend><label class="check"><input type="checkbox" id="cambio" name="cambio" ${d.cambio?'checked':''}> Tiene vehículo de cambio</label>
+    <div id="cambioWrap" ${d.cambio?'':'hidden'} style="display:flex;flex-direction:column;gap:12px">${inp('cambioOferta','Oferta Carvana / CarMax',d.cambioOferta,'text','placeholder="$18,500 CarMax"')}
+    <label class="check"><input type="checkbox" id="cambioDeuda" name="cambioDeuda" ${d.cambioDeuda?'checked':''}> Tiene deuda</label>
+    <div class="grid2" id="deudaWrap" ${d.cambioDeuda?'':'hidden'}>${inp('payoffActual','Payoff actual',d.payoffActual)}${inp('payoff15','Payoff 15 días',d.payoff15)}${inp('payoff15Fecha','Vence payoff 15 días',d.payoff15Fecha,'date')}${inp('perDiem','Per diem',d.perDiem)}</div></div></fieldset>
+  <fieldset><legend>Notas</legend><label class="f" for="notas">Notas del trato<textarea id="notas" name="notas">${esc(d.notas)}</textarea></label></fieldset>
+  <div class="sticky-save"><button type="submit" class="btn-p">${view.id?'Guardar cambios':'Crear trato'}</button><button type="button" data-act="back">Cancelar</button></div>
+  </form>`;
+}
+function render(){
+  const y=window.scrollY;
+  let html;
+  if(!authReady) html=`<header class="top"><div class="brand">Deal<span>Track</span></div></header><p class="sub">Cargando…</p>`;
+  else if(!cfg()||!window.firebase) html=window.firebase||!cfg()?renderSetup():`<div class="auth"><div class="brand">Deal<span>Track</span></div><div class="panel"><h2>Sin conexión</h2><p class="sub" style="margin:0">Abre la app con internet la primera vez para entrar a tu cuenta.</p></div></div>`;
+  else if(!user) html=renderAuth();
+  else html=view.name==='deal'?renderDeal():view.name==='form'?renderForm():view.name==='settings'?renderSettings():renderList();
+  $app.innerHTML=html;
+  if(view.keep) window.scrollTo(0,y); view.keep=false;
+}
+function go(name,id){view={...view,name,id:id??null,confirm:null,importMsg:''};render();window.scrollTo(0,0)}
+
+/* ---------- Respaldo ---------- */
+function exportBackup(){
+  const data={app:'DealTrack',version:1,exportado:new Date().toISOString(),deals:Object.values(deals)};
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dealtrack-respaldo-'+today()+'.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+async function importBackup(file){
+  view.importErr=false;
+  try{
+    const j=JSON.parse(await file.text());
+    const list=(Array.isArray(j)?j:Array.isArray(j.deals)?j.deals:Object.values(j)).filter(d=>d&&typeof d==='object'&&d.id&&d.cliente!==undefined);
+    if(!list.length)throw new Error('El archivo no trae tratos de DealTrack.');
+    let added=0,updated=0,skipped=0;
+    let batch=fdb.batch(),n=0;
+    for(const d of list){
+      const cur=deals[d.id];
+      if(cur&&(cur.upd||'')>=(d.upd||'')){skipped++;continue}
+      cur?updated++:added++;
+      batch.set(col.doc(String(d.id)),clean(d));
+      if(++n===400){await batch.commit();batch=fdb.batch();n=0}
+    }
+    if(n)await batch.commit();
+    view.importMsg=`Listo: ${added} tratos nuevos`+(updated?`, ${updated} actualizados`:'')+(skipped?`, ${skipped} ya estaban al día`:'')+'.';
+  }catch(e){view.importErr=true;view.importMsg='No se pudo importar: '+(e&&e.message||e)}
+  render();
+}
+
+/* ---------- Eventos ---------- */
+$app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b||b.tagName==='INPUT')return;
+  const a=b.dataset.act, d=deals[view.id];
+  if(a==='new')go('form');
+  else if(a==='settings')go('settings');
+  else if(a==='back')go(view.name==='form'&&view.id?'deal':'list',view.name==='form'?view.id:null);
+  else if(a==='filter'){view.filter=b.dataset.v;render()}
+  else if(a==='origen'){view.origen=b.dataset.v;render()}
+  else if(a==='open')go('deal',b.dataset.id);
+  else if(a==='edit')go('form',view.id);
+  else if(a==='save-exit'){if(d)save({...d});go('list')}
+  else if(a==='sample'){const id=uid();save({id,ejemplo:true,creado:new Date().toISOString(),status:'activo',cliente:'María López (ejemplo)',telefono:'(602) 555-0142',vehiculo:'2026 RAV4 Hybrid XLE',stock:'T26-0412',destino:'fuera',estado:'AZ',pago:'dealer',entrega:'transporte',dirRegistro:'1420 W Camelback Rd, Phoenix, AZ 85013',dirDistinta:true,cambio:false,done:{cca_send:today(),cca_recv:today(),secure:today()}});go('deal',id)}
+  else if(a==='copy-pass'){const v=d.portalPass;const ok=()=>{b.textContent='Copiada'};
+    try{navigator.clipboard.writeText(v).then(ok,()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('pp'));getSelection().removeAllRanges();getSelection().addRange(r)})}catch(err){}}
+  else if(a==='ask-cancel'){view.confirm='cancel';view.keep=true;render()}
+  else if(a==='ask-delete'){view.confirm='delete';view.keep=true;render()}
+  else if(a==='no'){view.confirm=null;view.keep=true;render()}
+  else if(a==='do-cancel'){view.confirm=null;save({...d,status:'cancelado'})}
+  else if(a==='do-delete'){removeDeal(d.id);view.filter='activo';go('list')}
+  else if(a==='archive'){save({...d,status:'archivado'});go('list')}
+  else if(a==='reopen'){view.keep=true;save({...d,status:'activo'})}
+  else if(a==='export')exportBackup();
+  else if(a==='logout'){fauth.signOut()}
+  else if(a==='auth-mode'){const em=document.getElementById('a_email');view.authEmail=em?em.value:view.authEmail;view.authMode=b.dataset.v;view.authMsg='';view.authOk='';render()}
+});
+$app.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='imp'&&t.files&&t.files[0]){importBackup(t.files[0]);t.value='';return}
+  if(t.dataset.act==='toggle'){const d=deals[view.id];const done={...(d.done||{})};
+    if(t.checked)done[t.dataset.k]=new Date().toISOString();else delete done[t.dataset.k];
+    view.keep=true;save({...d,done});return}
+  const f=document.getElementById('dealform'); if(!f||!f.contains(t))return;
+  const fd=new FormData(f);
+  if(t.name==='destino'||t.name==='origen'){const fuera=fd.get('destino')==='fuera';document.getElementById('estadoWrap').hidden=!fuera;
+    document.getElementById('portalWrap').hidden=fd.get('origen')==='mcp';
+    const cur=fd.get('entrega');const opts=entregaOpts(fd.get('origen'),fuera);
+    const val=(t.name==='origen'||!opts.some(o=>o[0]===cur))?opts[0][0]:cur;
+    f.querySelector('input[name=entrega]').closest('.seg').outerHTML=seg('entrega','Entrega',opts,val)}
+  document.getElementById('fondosWrap').hidden=fd.get('pago')!=='cash';
+  document.getElementById('esignWrap').hidden=!(fd.get('pago')==='dealer'&&fd.get('destino')==='local'&&fd.get('origen')!=='mcp');
+  document.getElementById('dirDistWrap').hidden=fd.get('pago')!=='dealer';
+  document.getElementById('coDirWrap').hidden=fd.get('pago')!=='dealer';
+  document.getElementById('coWrap').hidden=!fd.get('cosigner');
+  document.getElementById('coDirInpWrap').hidden=!!fd.get('coMisma');
+  document.getElementById('cambioWrap').hidden=!fd.get('cambio');
+  document.getElementById('transitoWrap').hidden=!fd.get('transito');
+  document.getElementById('deudaWrap').hidden=!fd.get('cambioDeuda');
+});
+$app.addEventListener('submit',async e=>{
+  e.preventDefault(); const f=e.target;
+  if(f.id==='authform'){
+    const mode=view.authMode||'login', email=(f.email.value||'').trim(), pass=f.pass?f.pass.value:'';
+    view.authEmail=email; view.authMsg=''; view.authOk=''; view.busy=true; render();
+    try{
+      if(mode==='login') await fauth.signInWithEmailAndPassword(email,pass);
+      else if(mode==='signup') await fauth.createUserWithEmailAndPassword(email,pass);
+      else { await fauth.sendPasswordResetEmail(email); view.authOk='Listo. Revisa tu correo (y la carpeta de spam).'; view.authMode='login'; }
+    }catch(err){view.authMsg=authErr(err)}
+    view.busy=false; render(); return;
+  }
+  const fd=new FormData(f);
+  const nombre=(fd.get('cliente')||'').trim();
+  if(!nombre){const i=f.cliente;i.focus();i.setCustomValidity('Escribe el nombre del cliente');i.reportValidity();i.setCustomValidity('');return}
+  if(!view.id&&view.origen!=='todos')view.origen=ORIG[fd.get('origen')]?fd.get('origen'):'delivrd';
+  const prev=view.id?deals[view.id]:{id:uid(),creado:new Date().toISOString(),status:'activo',done:{}};
+  const g=k=>(fd.get(k)||'').toString().trim(); const b=k=>fd.get(k)==='on';
+  const d={...prev,cliente:nombre,telefono:g('telefono'),email:g('email'),vehiculo:g('vehiculo'),stock:g('stock'),vin:g('vin').toUpperCase(),
+    destino:g('destino'),estado:g('estado').toUpperCase(),pago:g('pago'),fondos:g('fondos')||'wire',entrega:g('entrega'),esign:b('esign'),
+    dirRegistro:g('dirRegistro'),dirDistinta:b('dirDistinta'),cosigner:b('cosigner'),coNombre:g('coNombre'),coTelefono:g('coTelefono'),coEmail:g('coEmail'),coDirDistinta:b('coDirDistinta'),coMisma:b('coMisma'),coDireccion:b('coMisma')?g('dirRegistro'):g('coDireccion'),origen:g('origen')||'delivrd',portal:g('portal'),portalPass:g('portalPass'),transito:b('transito'),transitoLejos:b('transitoLejos'),eta:g('eta'),fechaFirma:g('fechaFirma'),fechaRecogida:g('fechaRecogida'),
+    cambio:b('cambio'),cambioOferta:g('cambioOferta'),cambioDeuda:b('cambioDeuda'),payoffActual:g('payoffActual'),payoff15:g('payoff15'),payoff15Fecha:g('payoff15Fecha'),perDiem:g('perDiem'),notas:g('notas')};
+  save(d); go('deal',d.id);
+});
+
+render(); initCloud();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
+})();
+</script>
+</body>
+</html>
