@@ -1,7 +1,7 @@
 /* DealTrack — service worker
    Sube la versión (CACHE) cada vez que cambies index.html. Los tratos NO se guardan aquí:
    los maneja Firebase (con su propia copia sin conexión). */
-const CACHE = 'dealtrack-v1';
+const CACHE = 'dealtrack-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const STATIC_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

@@ -60,6 +60,11 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 header.top .pill,header.top button{white-space:nowrap}
 header.top .pill{font-size:12px;padding:4px 8px}
 @media (max-width:420px){.brand{font-size:22px}header.top .btn-p{padding-inline:11px}}
+header.top{flex-wrap:wrap}
+.hact{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.hact button{padding:8px 9px;font-size:14px;flex:1 1 auto;justify-content:center}
+.hconfirm{flex-basis:100%;margin-top:4px}
+form input,form textarea{scroll-margin:90px 0 110px}
 .grow{flex:1;min-width:0}
 button,.btn{font:600 15px var(--f-body);border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button:disabled{opacity:.6;cursor:default}
@@ -321,8 +326,8 @@ function cloudPill(){
   if(cloud==='offline')return'<span class="pill warn" title="Se suben solos al tener señal">Sin señal</span>';
   return'';
 }
-function header(back){
-  return `<header class="top">${back?`<button class="btn-ghost" data-act="back" aria-label="Volver">← Tratos</button>`:`<div class="brand">Deal<span>Track</span></div>`}<div class="grow"></div>${cloudPill()}${back?'':`<button class="btn-icon" data-act="settings" aria-label="Ajustes">⚙︎</button><button class="btn-p" data-act="new">+ Nuevo</button>`}</header>`;
+function header(back,extra){
+  return `<header class="top">${back?`<button class="btn-ghost" data-act="back" aria-label="Volver">← Tratos</button>`:`<div class="brand">Deal<span>Track</span></div>`}<div class="grow"></div>${cloudPill()}${back?'':`<button class="btn-icon" data-act="settings" aria-label="Ajustes">⚙︎</button><button class="btn-p" data-act="new">+ Nuevo</button>`}${extra||''}</header>`;
 }
 function renderSetup(){
   return `<div class="auth"><div class="brand">Deal<span>Track</span></div><div class="panel"><h2>Falta conectar la nube</h2><p class="sub" style="margin:0">Esta copia de DealTrack todavía no tiene la configuración de Firebase. Pídele a Claude que la agregue.</p></div></div>`;
@@ -385,7 +390,13 @@ function renderDeal(){
   const portal=/^https:\/\//i.test(d.portal||'')?`<a href="${esc(d.portal)}" target="_blank" rel="noopener">Abrir portal ↗</a>`:esc(d.portal);
   const tel=d.telefono?`<a href="tel:${esc(d.telefono.replace(/[^\d+]/g,''))}">${esc(d.telefono)}</a>`:'';
   const mail=d.email?`<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`:'';
-  let h=header(true)+`<div class="row" style="margin-bottom:6px"><span class="name grow" style="font-size:28px">${esc(d.cliente||'Sin nombre')}</span><span class="chip dest">${esc(d.destino==='local'?'NV':(d.estado||'Fuera').toUpperCase())}</span></div>
+  let acts=`<div class="hact"><button class="btn-p" data-act="save-exit">Guardar y salir</button><button data-act="edit">Editar</button>`;
+  if(d.status==='activo') acts+=`<button data-act="archive">Archivar</button><button class="btn-bad" data-act="ask-cancel">Cancelar</button>`;
+  else acts+=`<button data-act="reopen">Reabrir</button><button class="btn-bad" data-act="ask-delete">Eliminar</button>`;
+  acts+=`</div>`;
+  if(view.confirm==='cancel') acts+=`<div class="confirm hconfirm"><b>¿Cancelar este trato?</b><span>Se cambia la lista a: reembolsar el depósito y volver a poner el carro a la venta.</span><div class="row"><button class="btn-bad" data-act="do-cancel">Sí, cancelar</button><button data-act="no">No</button></div></div>`;
+  if(view.confirm==='delete') acts+=`<div class="confirm hconfirm"><b>¿Eliminar este trato para siempre?</b><div class="row"><button class="btn-bad" data-act="do-delete">Eliminar</button><button data-act="no">No</button></div></div>`;
+  let h=header(true,acts)+`<div class="row" style="margin-bottom:6px"><span class="name grow" style="font-size:28px">${esc(d.cliente||'Sin nombre')}</span><span class="chip dest">${esc(d.destino==='local'?'NV':(d.estado||'Fuera').toUpperCase())}</span></div>
   <div class="sub" style="margin-bottom:10px">${esc(d.vehiculo)}${d.ejemplo?' · <b>Trato de ejemplo</b>':''}</div>
   ${A.length?`<div class="row" style="margin-bottom:12px">${A.map(([c,t])=>`<span class="pill ${c}">${esc(t)}</span>`).join('')}</div>`:''}`;
   if(d.status!=='cancelado'&&L.length) h+=`<div class="lock ${open?'open':''}"><h3>${d.entrega==='casa'?(open?'Listo para ir a entregar':'Candado: aún no se va a entregar'):(open?'Listo para liberar':'Candado: aún no se libera')}</h3><ul>${L.map(t=>`<li class="${d.done?.[t.k]?'ok':''}">${d.done?.[t.k]?'✓':'○'} ${esc(t.lock)}</li>`).join('')}</ul></div>`;
@@ -398,12 +409,6 @@ function renderDeal(){
     h+=`<section class="phase"><div class="phase-h"><h3>${ph}</h3><span class="cnt">${n}/${ts.length}</span>${w?'<span class="pill warn">En espera hasta que esté cerca</span>':''}</div><div class="tasks">`+
     ts.map(t=>{const dn=d.done?.[t.k];const blocked=t.needsLock&&!open&&!dn;
       return `<label class="task ${dn?'done':''} ${p.next===t?'isnext':''}"><input type="checkbox" id="t_${t.k}" data-act="toggle" data-k="${t.k}" ${dn?'checked':''}><span class="t"><span class="tx">${esc(t.t)}</span>${t.lock?'<span class="tag">Candado</span>':''}${blocked?'<span class="note" style="color:var(--warn)">Falta completar el candado</span>':''}${t.note?`<span class="note">${esc(t.note)}</span>`:''}</span>${dn?`<span class="when">${fmtD(dn)}</span>`:''}</label>`}).join('')+`</div></section>`});
-  h+=`<div class="actions"><button class="btn-p" data-act="save-exit">Guardar y salir</button><button data-act="edit">Editar datos</button>`;
-  if(d.status==='activo') h+=`<button data-act="archive">Cerrar y archivar</button><button class="btn-bad" data-act="ask-cancel">Cancelar trato</button>`;
-  else h+=`<button data-act="reopen">Reabrir</button><button class="btn-bad" data-act="ask-delete">Eliminar</button>`;
-  h+=`</div>`;
-  if(view.confirm==='cancel') h+=`<div class="confirm"><b>¿Cancelar este trato?</b><span>Se cambia la lista a: reembolsar el depósito y volver a poner el carro a la venta.</span><div class="row"><button class="btn-bad" data-act="do-cancel">Sí, cancelar</button><button data-act="no">No</button></div></div>`;
-  if(view.confirm==='delete') h+=`<div class="confirm"><b>¿Eliminar este trato para siempre?</b><div class="row"><button class="btn-bad" data-act="do-delete">Eliminar</button><button data-act="no">No</button></div></div>`;
   return h;
 }
 function seg(name,label,opts,val){return `<div class="seg"><span>${label}</span><div class="opts">${opts.map(([v,l])=>`<label><input type="radio" name="${name}" id="${name}_${v}" value="${v}" ${val===v?'checked':''}><span>${l}</span></label>`).join('')}</div></div>`}
@@ -445,7 +450,10 @@ function renderForm(){
   <div class="sticky-save"><button type="submit" class="btn-p">${view.id?'Guardar cambios':'Crear trato'}</button><button type="button" data-act="back">Cancelar</button></div>
   </form>`;
 }
-function render(){
+function render(force){
+  /* Con el formulario abierto, no redibujar por avisos de la nube o de señal: borraría lo que se está escribiendo.
+     Solo se redibuja al navegar (go) o al cerrar sesión. */
+  if(!force&&user&&view.name==='form'&&$app.dataset.form===String(view.id||'new')&&$app.querySelector('#dealform'))return;
   const y=window.scrollY;
   let html;
   if(!authReady) html=`<header class="top"><div class="brand">Deal<span>Track</span></div></header><p class="sub">Cargando…</p>`;
@@ -453,9 +461,10 @@ function render(){
   else if(!user) html=renderAuth();
   else html=view.name==='deal'?renderDeal():view.name==='form'?renderForm():view.name==='settings'?renderSettings():renderList();
   $app.innerHTML=html;
+  $app.dataset.form=user&&view.name==='form'?String(view.id||'new'):'';
   if(view.keep) window.scrollTo(0,y); view.keep=false;
 }
-function go(name,id){view={...view,name,id:id??null,confirm:null,importMsg:''};render();window.scrollTo(0,0)}
+function go(name,id){view={...view,name,id:id??null,confirm:null,importMsg:''};render(true);window.scrollTo(0,0)}
 
 /* ---------- Respaldo ---------- */
 function exportBackup(){
